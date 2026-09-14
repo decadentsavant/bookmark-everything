@@ -181,11 +181,13 @@ notification, and Options shows the command to run, with a *Copy command*
 button:
 
 ```bash
-omarchy plugin update io.github.decadentsavant.bookmark-everything && omarchy restart shell
+omarchy plugin update io.github.decadentsavant.bookmark-everything && sleep 3 && omarchy restart shell
 ```
 
 The restart is needed because the launcher stays loaded between summons and
-a plugin reload leaves it alone. The plugin never installs anything itself;
+a plugin reload leaves it alone. The pause lets that reload settle first; a
+restart that follows it too closely can find the old shell still exiting
+and give up. The plugin never installs anything itself;
 what lands on disk is always your call. To stop the check entirely, add
 `"updateCheck": false` to the settings file.
 

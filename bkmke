@@ -56,7 +56,9 @@ case "${1:-toggle}" in
       hints|search) call setOpenMode "$2" ;;
       *) echo "usage: bkmke mode hints|search" >&2; exit 2 ;;
     esac ;;
-  update|upgrade) omarchy plugin update "$PLUGIN_ID" && exec omarchy restart shell ;;
+  # The update triggers a plugin reload; give it a moment before the restart
+  # or, on a slow machine, the new shell can find the old one still exiting.
+  update|upgrade) omarchy plugin update "$PLUGIN_ID" && sleep 3 && exec omarchy restart shell ;;
   options|settings) call openHotkeySettings "" ;;
   path) echo "$STORE" ;;
   -h|--help|help) sed -n '2,16p' "$0" ;;

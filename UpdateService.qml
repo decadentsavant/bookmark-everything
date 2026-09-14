@@ -29,8 +29,11 @@ Scope {
 
   readonly property bool available: remoteHead !== "" && localHead !== "" && remoteHead !== localHead
   // What to paste into a terminal. The shell keeps this launcher loaded
-  // across a plugin rescan, so the restart is part of the command.
-  readonly property string updateCommand: "omarchy plugin update " + pluginId + " && omarchy restart shell"
+  // across a plugin rescan, so the restart is part of the command. The
+  // update itself triggers a plugin reload, and on a slow machine a restart
+  // that follows too closely finds the old shell still exiting and gives up,
+  // leaving no shell at all; the pause lets the reload settle first.
+  readonly property string updateCommand: "omarchy plugin update " + pluginId + " && sleep 3 && omarchy restart shell"
   readonly property string status: {
     if (checking) return "Checking for updates…"
     if (available) return "Update available"
