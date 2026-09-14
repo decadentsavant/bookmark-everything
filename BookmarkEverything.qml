@@ -263,12 +263,6 @@ Item {
     return "ok"
   }
 
-  // IPC: omarchy-shell shell call <id> setAutoUpdate true
-  function setAutoUpdate(value) {
-    Local.HotkeyService.setAutoUpdate(String(value) !== "false")
-    return "ok"
-  }
-
   // IPC: omarchy-shell shell call <id> updateStatus '' — "Up to date",
   // "Update available", or "" when no check has succeeded yet.
   function updateStatus() {
@@ -292,7 +286,7 @@ Item {
   function hotkeyStatus() { return Local.HotkeyService.summary }
 
   // IPC: omarchy-shell shell call <id> version '' — confirms which code is loaded.
-  readonly property string codeVersion: "1.3.2"
+  readonly property string codeVersion: "1.4.0"
   function version() { return root.codeVersion }
 
   // IPC: omarchy-shell shell call <id> resolveApp <target> — shows which desktop
@@ -1656,17 +1650,10 @@ Item {
     root.showNotice(show ? "Icon shown in the bar" : "Icon hidden from the bar")
   }
 
-  function toggleAutoUpdate() {
-    var on = !Local.HotkeyService.autoUpdate
-    Local.HotkeyService.setAutoUpdate(on)
-    root.showNotice(on ? "New versions will install themselves" : "You will be told about new versions")
-    if (on && Local.UpdateService.available) Local.UpdateService.update(false)
-  }
-
-  // The launcher is keepLoaded, so only a shell restart runs the new code.
-  function runUpdate() {
-    Local.UpdateService.update(true)
-    root.showNotice("Updating… the shell restarts when it is done")
+  // Nothing installs from here; the command goes to the clipboard.
+  function copyUpdateCommand() {
+    Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "sh", Local.UpdateService.updateCommand])
+    root.showNotice("Copied. Paste it into a terminal to update.")
   }
 
   function toggleOpenMode() {
@@ -3253,27 +3240,15 @@ Item {
                   onClicked: root.toggleOpenMode()
                 }
 
-                Toggle {
-                  width: parent.width
-                  label: "Update automatically"
-                  description: Local.HotkeyService.autoUpdate
-                    ? "New versions install themselves within a few hours of release and load at your next login."
-                    : "Off. You get a notification when a new version is out; update from here or with omarchy plugin update."
-                  checked: Local.HotkeyService.autoUpdate
-                  foreground: root.foreground
-                  accent: root.selectedText
-                  fontFamily: root.fontFamily
-                  onClicked: root.toggleAutoUpdate()
-                }
-
-                // Version and updates.
+                // Version and updates. Nothing installs from here: a new
+                // version shows the command to paste into a terminal.
                 Row {
                   width: parent.width
                   spacing: Style.spacing.controlGap
 
                   Text {
                     textFormat: Text.PlainText
-                    width: parent.width - (updateButton.visible ? updateButton.width + parent.spacing : 0)
+                    width: parent.width - (copyUpdateButton.visible ? copyUpdateButton.width + parent.spacing : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Version " + root.codeVersion + (Local.UpdateService.status ? "  ·  " + Local.UpdateService.status : "")
                     color: root.foreground
@@ -3284,15 +3259,36 @@ Item {
                   }
 
                   Button {
-                    id: updateButton
+                    id: copyUpdateButton
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: Local.UpdateService.available && !Local.UpdateService.updating
-                    text: "Update now"
+                    visible: Local.UpdateService.available
+                    text: "Copy command"
                     bordered: true
                     foreground: root.foreground
                     accent: root.selectedText
                     fontFamily: root.fontFamily
-                    onClicked: root.runUpdate()
+                    onClicked: root.copyUpdateCommand()
+                  }
+                }
+
+                BorderSurface {
+                  visible: Local.UpdateService.available
+                  width: parent.width
+                  height: updateCommandText.implicitHeight + Style.space(16)
+                  radius: root.cornerRadius
+                  color: Util.alpha(root.foreground, 0.06)
+                  borderSpec: Border.flat(Util.alpha(root.foreground, 0.2), Style.normalBorderWidth)
+
+                  Text {
+                    id: updateCommandText
+                    textFormat: Text.PlainText
+                    anchors.fill: parent
+                    anchors.margins: Style.space(8)
+                    text: Local.UpdateService.updateCommand
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.WrapAnywhere
                   }
                 }
 

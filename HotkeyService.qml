@@ -13,7 +13,7 @@ import "HotkeyModel.js" as HK
 // removed when the plugin is disabled or removed. The preferred key and the
 // on/off switch live in a small plugin-owned settings file, which also holds
 // the other plugin options (bar icon shown or hidden, default open mode,
-// automatic updates) so the overlay and the bar widget read one source.
+// update check) so the overlay and the bar widget read one source.
 Scope {
   id: service
 
@@ -29,7 +29,6 @@ Scope {
   property bool iconHidden: false             // bar widget collapsed to nothing
   property string openMode: "hints"           // mode the launcher opens in: hints | search
   property bool updateCheck: true             // look for new versions at all
-  property bool autoUpdate: false             // install new versions unasked
   property string noticedUpdate: ""           // remote commit already announced
   property string active: ""                  // the key actually registered right now
   property string preferredOwner: ""          // what holds `hotkey` when we fell back
@@ -69,14 +68,13 @@ Scope {
     iconHidden = s.iconHidden
     openMode = s.openMode
     updateCheck = s.updateCheck
-    autoUpdate = s.autoUpdate
     noticedUpdate = s.noticedUpdate
     settingsLoaded = true
     scan()
   }
 
   function save() {
-    settingsFile.setText(HK.serializeSettings({ hotkey: hotkey, enabled: enabled, noticed: noticed, iconHidden: iconHidden, openMode: openMode, updateCheck: updateCheck, autoUpdate: autoUpdate, noticedUpdate: noticedUpdate }))
+    settingsFile.setText(HK.serializeSettings({ hotkey: hotkey, enabled: enabled, noticed: noticed, iconHidden: iconHidden, openMode: openMode, updateCheck: updateCheck, noticedUpdate: noticedUpdate }))
   }
 
   // The bar entry stays in shell.json either way; the widget just draws
@@ -88,11 +86,6 @@ Scope {
 
   function setOpenMode(mode) {
     openMode = mode === "search" ? "search" : "hints"
-    save()
-  }
-
-  function setAutoUpdate(value) {
-    autoUpdate = value === true
     save()
   }
 

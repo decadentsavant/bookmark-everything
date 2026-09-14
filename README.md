@@ -63,9 +63,9 @@ thinking about it.
   cloud. Edit the file by hand if you like; the launcher reloads it. The one
   network call is a check of this repository for new versions, twice a day,
   which you can turn off.
-- **Stays current.** A notification when a new version is out, an *Update
-  now* button in Options, and an *Update automatically* switch if you would
-  rather not think about it.
+- **Stays current, on your terms.** One notification when a new version is
+  out, and Options shows the command to paste into a terminal. The plugin
+  never installs anything itself.
 - **Leaves no mess.** Nothing under `~/.config/hypr` is written, ever. Disable
   or remove the plugin and the hotkey is gone with it.
 
@@ -142,8 +142,8 @@ the same call Omarchy's own Lua config uses. It is put back after
   `hl.unbind("SUPER + B")`, then choose it.
 
 Your choices live in `~/.config/omarchy/bookmark-everything.settings.json`
-(`hotkey`, `enabled`, `iconHidden`, `openMode`, `autoUpdate`), created the
-first time you change something in Options.
+(`hotkey`, `enabled`, `iconHidden`, `openMode`), created the first time you
+change something in Options.
 
 </details>
 
@@ -177,12 +177,17 @@ To open in Search mode by default, turn on **Open in Search mode** in Options
 when asked, so the plugin looks for itself: a minute after login and every
 six hours it compares the installed commit with this repository
 (`git ls-remote`, read-only, silent when offline). A new version means one
-notification, and Options shows *Update now*, which runs
-`omarchy plugin update` for you and then restarts the shell, because the
-launcher stays loaded between summons and only a restart runs new code. Turn
-on **Update automatically** to have new versions install themselves instead;
-they load at your next login (or `omarchy restart shell`). To stop the check
-entirely, add `"updateCheck": false` to the settings file.
+notification, and Options shows the command to run, with a *Copy command*
+button:
+
+```bash
+omarchy plugin update io.github.decadentsavant.bookmark-everything && omarchy restart shell
+```
+
+The restart is needed because the launcher stays loaded between summons and
+a plugin reload leaves it alone. The plugin never installs anything itself;
+what lands on disk is always your call. To stop the check entirely, add
+`"updateCheck": false` to the settings file.
 
 The first launch seeds a few starter bookmarks (home and Downloads folders,
 this project and Baton on GitHub, the author on X, one installed app), each
@@ -211,7 +216,7 @@ bkmke export [file]      write all bookmarks to a JSON file
 bkmke hotkey [combo|off] show the hotkey, set one ("SUPER + ALT + B"), or turn it off
 bkmke icon on|off        show or hide the bookmark icon in the bar
 bkmke mode hints|search  set the mode the launcher opens in
-bkmke update             update the plugin (shows the diff first; then omarchy restart shell)
+bkmke update             update the plugin (shows the diff first) and restart the shell
 bkmke options            open the options screen
 ```
 

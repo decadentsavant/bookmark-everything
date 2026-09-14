@@ -4,17 +4,16 @@ import Quickshell
 import Quickshell.Io
 import "." as Local
 
-// Tells the user when a newer version of the plugin is on origin, and can
-// install it. Omarchy keeps installed plugins as git checkouts under
-// ~/.config/omarchy/plugins and updates them only when asked
-// (`omarchy plugin update <id>`), so nothing else would ever mention it.
+// Tells the user when a newer version of the plugin is on origin. Omarchy
+// keeps installed plugins as git checkouts under ~/.config/omarchy/plugins
+// and updates them only when asked (`omarchy plugin update <id>`), so
+// nothing else would ever mention it.
 //
 // The check is `git ls-remote origin HEAD` against the local HEAD: read-only
 // on the checkout, quiet when offline or when this is not a git checkout.
-// Installing runs Omarchy's own update command, which fast-forwards and
-// validates. The launcher is keepLoaded, which a plugin rescan leaves alone,
-// so the new code only runs after a shell restart: the Options button does
-// that restart, an automatic update waits for the next one.
+// Nothing is ever installed from here: the plugin hands the user the command
+// to run, so what lands on disk is always their call (and the marketplace's
+// reviewed-commit boundary is theirs to respect, not ours to bypass).
 Scope {
   id: service
 
@@ -25,13 +24,14 @@ Scope {
   property string localHead: ""       // HEAD of the installed checkout
   property string remoteHead: ""      // HEAD of origin, "" until a check succeeds
   property bool checking: false
-  property bool updating: false
   property double lastCheck: 0        // ms since epoch, 0 = never
   property int retained: 0
 
   readonly property bool available: remoteHead !== "" && localHead !== "" && remoteHead !== localHead
+  // What to paste into a terminal. The shell keeps this launcher loaded
+  // across a plugin rescan, so the restart is part of the command.
+  readonly property string updateCommand: "omarchy plugin update " + pluginId + " && omarchy restart shell"
   readonly property string status: {
-    if (updating) return "Updating…"
     if (checking) return "Checking for updates…"
     if (available) return "Update available"
     if (remoteHead) return "Up to date"
@@ -55,7 +55,7 @@ Scope {
   // and "updateCheck": false in the file must win, so nothing runs before
   // they have.
   function check(force) {
-    if (checking || updating || retained <= 0) return
+    if (checking || retained <= 0) return
     if (!Local.HotkeyService.settingsLoaded || !Local.HotkeyService.updateCheck) return
     if (!force && lastCheck && Date.now() - lastCheck < 30 * 1000) return
     checking = true
@@ -72,36 +72,13 @@ Scope {
     if (!/^[0-9a-f]{40}$/.test(local) || !/^[0-9a-f]{40}$/.test(remote)) return
     localHead = local
     remoteHead = remote
-    if (!available || !Local.HotkeyService.settingsLoaded) return
-    if (Local.HotkeyService.autoUpdate) { update(false); return }
+    if (!available) return
     // One notification per new remote commit, remembered in the settings
     // file so it does not repeat at every login.
     if (Local.HotkeyService.noticedUpdate === remote) return
     Local.HotkeyService.setNoticedUpdate(remote)
-    notify("A new version is available. Open Options from the bookmark icon to update, or run: omarchy plugin update " + pluginId)
+    notify("A new version is available. Right-click the bookmark icon for the command to update, or run: " + updateCommand)
   }
-
-  // Runs detached: a successful update reloads this plugin mid-flight, so
-  // nothing here can wait for the result. The script reports either way.
-  function update(restartShell) {
-    if (updating) return
-    updating = true
-    updatingReset.restart()
-    Quickshell.execDetached(["sh", "-c", updateScript, "sh", pluginId, pluginDir, omarchyPath, restartShell === true ? "restart" : ""])
-  }
-
-  readonly property string updateScript: 'PATH="$3/bin:$PATH"; export PATH; ' +
-    'if out=$("$3/bin/omarchy-plugin-update" "$1" --yes 2>&1); then ' +
-    '  v=$(jq -r .version "$2/manifest.json" 2>/dev/null); ' +
-    '  if [ "$4" = restart ]; then ' +
-    '    "$3/bin/omarchy-notification-send" "Bookmark Everything" "Updated to v${v:-?}. Restarting the shell to load it."; ' +
-    '    sleep 1; "$3/bin/omarchy-restart-shell"; ' +
-    '  else ' +
-    '    "$3/bin/omarchy-notification-send" "Bookmark Everything" "Updated to v${v:-?}. It loads at the next login, or now with: omarchy restart shell"; ' +
-    '  fi; ' +
-    'else ' +
-    '  "$3/bin/omarchy-notification-send" "Bookmark Everything" "Update failed: $(printf %s "$out" | tail -n 1)"; ' +
-    'fi'
 
   function notify(body) {
     Quickshell.execDetached([omarchyPath + "/bin/omarchy-notification-send", "Bookmark Everything", body])
@@ -123,6 +100,4 @@ Scope {
   // system-update widget in the bar).
   Timer { id: firstCheck; interval: 60 * 1000; repeat: false; onTriggered: service.check(true) }
   Timer { id: poll; interval: 6 * 60 * 60 * 1000; repeat: true; onTriggered: service.check(true) }
-  // If the update failed the plugin was not reloaded; let the button come back.
-  Timer { id: updatingReset; interval: 90 * 1000; repeat: false; onTriggered: service.updating = false }
 }
