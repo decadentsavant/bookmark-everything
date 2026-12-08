@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "BookmarkModel.js" as Model
 import "HotkeyModel.js" as HK
@@ -111,14 +112,14 @@ Item {
 
   // Shares the [menu] surface tokens so themes that style the Omarchy menu
   // style this launcher too.
-  property color background: Color.menu.background
-  property color foreground: Color.menu.text
-  property color border: Color.menu.border
+  property color background: Commons.Color.menu.background
+  property color foreground: Commons.Color.menu.text
+  property color border: Commons.Color.menu.border
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  property color scrim: Color.menu.scrim
-  property color selectedBackground: Color.menu.selectedBackground
-  property color selectedText: Color.menu.selectedText
-  property color selectedBorder: Color.menu.selectedBorder
+  property color scrim: Commons.Color.menu.scrim
+  property color selectedBackground: Commons.Color.menu.selectedBackground
+  property color selectedText: Commons.Color.menu.selectedText
+  property color selectedBorder: Commons.Color.menu.selectedBorder
   property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", selectedBorder, 0)
   readonly property int cornerRadius: Style.cornerRadius
   property string fontFamily: Style.font.menuFamily
@@ -286,7 +287,7 @@ Item {
   function hotkeyStatus() { return Local.HotkeyService.summary }
 
   // IPC: omarchy-shell shell call <id> version '' — confirms which code is loaded.
-  readonly property string codeVersion: "1.4.1"
+  readonly property string codeVersion: "1.4.2"
   function version() { return root.codeVersion }
 
   // IPC: omarchy-shell shell call <id> resolveApp <target> — shows which desktop
@@ -2191,7 +2192,7 @@ Item {
                       textFormat: Text.PlainText
                       width: parent.width
                       text: row.detail
-                      color: row.missing ? Color.urgent : root.foreground
+                      color: row.missing ? Commons.Color.urgent : root.foreground
                       opacity: row.missing ? 0.85 : (row.hasCursor ? 0.7 : 0.48)
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.bodySmall
@@ -2658,7 +2659,7 @@ Item {
                   width: parent.width
                   height: Style.space(18)
                   text: root.formError || (root.formSaving ? "Checking path…" : "")
-                  color: root.formError ? Color.urgent : root.foreground
+                  color: root.formError ? Commons.Color.urgent : root.foreground
                   opacity: root.formError ? 1 : 0.6
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
@@ -3173,7 +3174,7 @@ Item {
                   textFormat: Text.PlainText
                   width: parent.width
                   text: root.hotkeyCheck.message
-                  color: root.hotkeyCheck.ok ? root.foreground : Color.urgent
+                  color: root.hotkeyCheck.ok ? root.foreground : Commons.Color.urgent
                   opacity: root.hotkeyCheck.ok ? 0.62 : 1
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
@@ -3388,16 +3389,16 @@ Item {
                     width: Style.space(88)
                     height: Style.space(34)
                     radius: 0
-                    color: selected ? (destructive ? Util.alpha(Color.urgent, 0.22) : root.selectedBackground) : "transparent"
+                    color: selected ? (destructive ? Util.alpha(Commons.Color.urgent, 0.22) : root.selectedBackground) : "transparent"
                     borderSpec: Border.flat(destructive
-                      ? (selected ? Color.urgent : Util.alpha(Color.urgent, 0.56))
+                      ? (selected ? Commons.Color.urgent : Util.alpha(Commons.Color.urgent, 0.56))
                       : (selected ? root.selectedText : Util.alpha(root.foreground, 0.38)), Style.normalBorderWidth)
 
                     Text {
                       textFormat: Text.PlainText
                       anchors.centerIn: parent
                       text: modelData
-                      color: destructive ? (selected ? Color.urgent : root.foreground) : (selected ? root.selectedText : root.foreground)
+                      color: destructive ? (selected ? Commons.Color.urgent : root.foreground) : (selected ? root.selectedText : root.foreground)
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.caption
                     }
